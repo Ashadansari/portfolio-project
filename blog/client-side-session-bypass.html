@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Application Security – Client-Side Logic Manipulation and Session-Based Authentication Bypass | Ashhad Shamim</title>
+  <meta name="description" content="A TryHackMe SQ1: The Unwinnable Game write-up covering JavaScript game logic, score validation, Flask sessions and protected recovery functionality.">
+  <link rel="canonical" href="https://ashhadshamim.com.np/blog/client-side-session-bypass.html">
+  <meta property="og:title" content="Web Application Security – Client-Side Logic Manipulation and Session-Based Authentication Bypass">
+  <meta property="og:description" content="A practical TryHackMe write-up on client-side logic, score validation and session-based access control in a Flask challenge app.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://ashhadshamim.com.np/blog/client-side-session-bypass.html">
+  <meta name="theme-color" content="#05040a">
+  <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png">
+  <link rel="icon" href="../assets/favicon.ico" sizes="any">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../blog.css">
+  <script>try { const theme = localStorage.getItem('portfolio-theme'); if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme; } catch (error) {}</script>
+</head>
+<body>
+  <nav class="floating-nav" aria-label="Primary navigation">
+    <a class="floating-nav-item" href="../index.html#home" aria-label="Home" data-tooltip="Home"><i class="fa-solid fa-house" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="../index.html#about" aria-label="About" data-tooltip="About"><i class="fa-solid fa-user" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="../index.html#skills" aria-label="Skills" data-tooltip="Skills"><i class="fa-solid fa-code" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="../index.html#projects" aria-label="Projects" data-tooltip="Projects"><i class="fa-solid fa-briefcase" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="../index.html#experience" aria-label="Experience" data-tooltip="Experience"><i class="fa-solid fa-compass" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="../index.html#contact" aria-label="Contact" data-tooltip="Contact"><i class="fa-solid fa-envelope" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="../blog.html" aria-label="Blog" data-tooltip="Blog" aria-current="page"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a>
+    <span class="nav-separator" aria-hidden="true"></span>
+    <a class="floating-nav-item nav-social" href="https://github.com/Ashadansari" target="_blank" rel="noopener noreferrer" aria-label="GitHub" data-tooltip="GitHub"><i class="fa-brands fa-github" aria-hidden="true"></i></a>
+    <button class="floating-nav-item theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" title="Switch to light theme" data-tooltip="Theme"><i class="fa-solid fa-sun" aria-hidden="true"></i></button>
+  </nav>
+
+  <main class="blog-shell article-shell">
+    <header class="article-header">
+      <a class="blog-back" href="../blog.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> All posts</a>
+      <p class="blog-kicker">TRYHACKME / ADVENT OF CYBER / SQ1</p>
+      <h1 class="article-title-long">Web Application Security – Client-Side Logic Manipulation and Session-Based Authentication Bypass<span>.</span></h1>
+      <p class="article-deck">A look at browser-side game logic, score validation and session-based access to a protected recovery flow.</p>
+      <div class="article-meta"><span>The Unwinnable Game</span><span>Cypher Creek Side Quest</span><span>Kali Linux</span></div>
+    </header>
+
+    <article class="article-body">
+      <aside class="article-callout"><strong>Challenge details</strong><span>Platform: TryHackMe – Advent of Cyber · Challenge: SQ1: The Unwinnable Game · Category: Web exploitation, JavaScript analysis, session handling and Flask</span><span class="disclosure-note">The final flag, session-cookie value, signing secret and recovery-specific answer values are intentionally redacted.</span></aside>
+
+      <section>
+        <h2>01. Introduction</h2>
+        <p>The first Cypher Creek side quest presents a game that appears impossible to win. The challenge involves investigating a web application, understanding how its game logic works, and identifying weaknesses in the way the browser and backend communicate.</p>
+        <p>Rather than interacting with the game at random, I approached it as a web application security investigation. I examined the website structure and linked resources, client-side JavaScript, timer and scoring logic, score submission and server responses, Flask session handling, and protected recovery functionality.</p>
+        <p>All testing was performed against the TryHackMe challenge environment.</p>
+      </section>
+
+      <section>
+        <h2>02. Initial reconnaissance</h2>
+        <p>The challenge was running at the following instance address:</p>
+        <pre><code>http://10.49.136.164:31337/</code></pre>
+        <p>I retrieved the homepage with <code>curl</code> and searched its HTML for script and stylesheet references:</p>
+        <pre><code>curl -s http://10.49.136.164:31337/
+curl -s http://10.49.136.164:31337/ | grep -E 'script|href'</code></pre>
+        <p>The response referenced <code>/static/style.css</code>, <code>/static/sha256.js</code> and <code>/static/game.js</code>. Since JavaScript often holds a game's client-side behavior, the game script was a useful next place to investigate.</p>
+        <p>I also checked the response headers:</p>
+        <pre><code>curl -i http://10.49.136.164:31337/</code></pre>
+        <p>The server responded with <code>HTTP/1.1 200 OK</code> and identified itself as <code>Werkzeug/3.1.9 Python/3.12.3</code>, indicating a Python-based Werkzeug application.</p>
+      </section>
+
+      <section>
+        <h2>03. Downloading and inspecting the game JavaScript</h2>
+        <p>After locating the game script, I retrieved it directly:</p>
+        <pre><code>curl -s http://10.49.136.164:31337/static/game.js</code></pre>
+        <p>Reading the source helped reveal how the application handled timing, scores and game completion.</p>
+        <h3>Timer calculation</h3>
+        <p>The game calculated its timer using:</p>
+        <pre><code>Math.max(1000 * Math.pow(0.75, round - 1), 10)</code></pre>
+        <p>As rounds progressed, the available delay decreased. The game then scheduled its ending function:</p>
+        <pre><code>setTimeout(endGame, windowMs);</code></pre>
+        <p>The browser-side JavaScript was enforcing a restriction that affected the outcome. A client-side timer should not be treated as a security boundary.</p>
+        <h3>Score submission</h3>
+        <p>The game submitted its final score to <code>POST /api/score</code>. The request included a score and an HMAC signature generated in the browser using a signing secret. That secret is intentionally omitted from this write-up.</p>
+        <pre><code>const sig = hmacSha256Hex(
+    SCORE_SECRET,
+    String(finalScore)
+);</code></pre>
+        <p>The presence of a signing mechanism suggested that the server validated scores, so I investigated both how the browser generated the signature and how the server responded.</p>
+        <h3>Game-ending behavior</h3>
+        <p>The <code>endGame()</code> function submitted the final score. The JavaScript also included a redirect to <code>/vault</code> when the server reported a winning result. The next step was to understand score validation and what happened after completing the game.</p>
+      </section>
+
+      <section>
+        <h2>04. Investigating the browser timer</h2>
+        <p>After identifying the timer behavior, I opened the browser Developer Tools and used the JavaScript Console. I saved the original timer function and changed the delay used for the game's ending callback:</p>
+        <pre><code>const originalSetTimeout = window.setTimeout;
+
+window.setTimeout = function(callback, delay, ...args) {
+    if (callback === endGame) {
+        delay = 60000;
+    }
+
+    return originalSetTimeout(callback, delay, ...args);
+};</code></pre>
+        <p>The replacement checks which callback is being scheduled. It changes the delay only when that callback is <code>endGame</code>, while other timers continue through the original function.</p>
+        <p>This demonstrated that client-side timer behavior could be manipulated from the browser console. Security-sensitive conditions need independent server-side validation.</p>
+      </section>
+
+      <section>
+        <h2>05. Understanding score validation</h2>
+        <p>My first score submission did not produce a winning result. The server returned:</p>
+        <pre><code>{
+  "ok": true,
+  "won": false
+}</code></pre>
+        <p>The request was accepted at the HTTP level, but the application logic still rejected the claimed game outcome. An HTTP request succeeding does not necessarily mean the business logic accepted its result, so I continued examining the scoring implementation and game-ending function.</p>
+      </section>
+
+      <section>
+        <h2>06. Reaching the winning state</h2>
+        <p>After adjusting the timer behavior and continuing to play, I reached a score of <code>200</code>. I then called the game's ending function from the browser console:</p>
+        <pre><code>endGame();</code></pre>
+        <p>The server returned:</p>
+        <pre><code>{
+  "message": "That's... not supposed to happen.",
+  "ok": true,
+  "won": true
+}</code></pre>
+        <p>The important field was <code>won</code>. The server accepted the submitted result as a winning state, allowing the application to proceed to its next stage. This was the transition from investigating client-side behavior to investigating server-side authorization.</p>
+      </section>
+
+      <section>
+        <h2>07. Investigating the recovery endpoint</h2>
+        <p>The next stage involved <code>POST /api/recover</code>. I first tested it without the required authenticated state. The server returned <code>HTTP 403</code> with:</p>
+        <pre><code>{
+  "error": "not authorized"
+}</code></pre>
+        <p>This confirmed that the recovery functionality was not publicly accessible and that the server enforced an authorization requirement. I then investigated how the application established and maintained the winning session.</p>
+      </section>
+
+      <section>
+        <h2>08. Investigating the Flask session</h2>
+        <p>Because the application ran on a Python-based Werkzeug server, I examined its browser session behavior. After the game returned a winning result, I checked the browser's cookies in Developer Tools. The application used a Flask session cookie containing a winning-state value represented conceptually as:</p>
+        <pre><code>{
+  "won": true
+}</code></pre>
+        <p>The actual cookie value is intentionally redacted. The session state helped explain why the recovery endpoint rejected an unauthenticated request but allowed the later authenticated flow.</p>
+        <h3>Testing <code>/vault</code> without an authenticated session</h3>
+        <p>I requested the protected route without a session:</p>
+        <pre><code>curl -i http://10.49.136.164:31337/vault</code></pre>
+        <p>The server returned <code>HTTP/1.1 302 FOUND</code> with <code>Location: /</code>. Without the required session, the application redirected access back to the homepage.</p>
+        <h3>Accessing <code>/vault</code> with the authenticated session</h3>
+        <p>After obtaining the authenticated session through the browser, I tested the route again. The session value is represented by a placeholder here:</p>
+        <pre><code>curl -i \
+  -H "Cookie: session=&lt;REDACTED_SESSION_COOKIE&gt;" \
+  http://10.49.136.164:31337/vault</code></pre>
+        <p>This request returned <code>HTTP/1.1 200 OK</code> and the protected vault page. Comparing the responses showed how session state affected access:</p>
+        <ul>
+          <li><code>/vault</code> without a session: <code>302</code> redirect.</li>
+          <li><code>/vault</code> with the valid session: <code>200</code> response.</li>
+        </ul>
+        <p>Session cookies can carry authentication state and should never be published in a write-up.</p>
+      </section>
+
+      <section>
+        <h2>09. Inspecting the vault JavaScript</h2>
+        <p>The authenticated vault page referenced <code>/static/vault.js</code>. I retrieved it with:</p>
+        <pre><code>curl -i http://10.49.136.164:31337/static/vault.js/</code></pre>
+        <p>The script showed how the recovery form communicated with the backend. It read the household field, encoded the value, sent a POST request to <code>/api/recover</code>, parsed the JSON response, and displayed either its output or error.</p>
+        <p>The request used <code>application/x-www-form-urlencoded</code>. The relevant behavior was equivalent to:</p>
+        <pre><code>fetch("/api/recover", {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: "household=" + encodeURIComponent(household)
+});</code></pre>
+        <p>Inspecting the JavaScript revealed the HTTP method, endpoint, content type and parameter format expected by the backend.</p>
+      </section>
+
+      <section>
+        <h2>10. Submitting the recovery request</h2>
+        <p>With the authenticated session available, I used the recovery form in the browser. It submitted a URL-encoded household parameter to <code>POST /api/recover</code>. The specific household value is intentionally omitted to avoid exposing a spoiler-sensitive answer.</p>
+        <p>The browser received <code>HTTP 200 OK</code> and the application reported this recovery sequence:</p>
+        <pre><code>[recover] searching the Cypher Stream...
+[recover] found an encrypted archive.
+[recover] decrypting bundle from the stream...
+[recover] restoring files...
+[recover] done.</code></pre>
+        <p>The application confirmed that the recovery process completed. No flag or final answer is included here.</p>
+      </section>
+
+      <section>
+        <h2>11. Full investigation flow</h2>
+        <ol>
+          <li>Retrieve the homepage and identify its JavaScript and CSS resources.</li>
+          <li>Inspect the game implementation, timer calculation and ending callback.</li>
+          <li>Investigate score submission and the server's response.</li>
+          <li>Modify the browser-side timer behavior and continue the game to the required score.</li>
+          <li>Run the game's ending function and observe the winning response.</li>
+          <li>Test the recovery endpoint without authorization.</li>
+          <li>Investigate the Flask session and protected <code>/vault</code> route.</li>
+          <li>Compare access with and without the authenticated session.</li>
+          <li>Inspect <code>/static/vault.js</code> to understand the recovery form request.</li>
+          <li>Submit the recovery form with the authenticated browser session and verify the response.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>12. Security lessons</h2>
+        <h3>Client-side logic is not a security boundary</h3>
+        <p>JavaScript runs in the user's browser and can be inspected or modified. Security-sensitive game conditions should also be validated by the server.</p>
+        <h3>Never expose signing secrets</h3>
+        <p>Cryptographic signing keys should not be embedded in publicly accessible frontend JavaScript. Values included in source code can be inspected by users.</p>
+        <h3>Server-side authorization matters</h3>
+        <p>The recovery endpoint rejected requests without the required authorization state. Sensitive operations need server-side access checks.</p>
+        <h3>Understand HTTP status codes</h3>
+        <ul>
+          <li><code>200 OK</code>: The request was processed successfully.</li>
+          <li><code>302 FOUND</code>: The application redirected the request.</li>
+          <li><code>403 FORBIDDEN</code>: The server rejected access.</li>
+        </ul>
+        <h3>Inspect network requests and protect session cookies</h3>
+        <p>Developer Tools and <code>curl</code> help reveal how frontend code communicates with backend endpoints. Session cookies can contain authentication state, so they should not appear in public reports, screenshots, terminal recordings or shared write-ups.</p>
+      </section>
+
+      <section>
+        <h2>Conclusion</h2>
+        <p><strong>SQ1: The Unwinnable Game</strong> was a practical exercise in web application analysis. Starting with HTTP reconnaissance, I inspected the game's JavaScript, investigated its timer and scoring behavior, examined backend responses, and followed the session flow into protected recovery functionality.</p>
+        <p>The challenge demonstrated why client-side logic cannot enforce security by itself, and why careful session handling and server-side authorization are essential.</p>
+        <p class="article-finish">SQ1 completed!</p>
+        <p class="disclosure-note">The final flag, session-cookie value, signing secret and spoiler-sensitive answer values have intentionally been excluded from this public write-up.</p>
+      </section>
+
+      <a class="article-return" href="../blog.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to all posts</a>
+    </article>
+  </main>
+
+  <footer class="blog-footer"><p>© 2026 <strong>Ashhad Shamim</strong> · <a href="../index.html">Back to portfolio</a></p></footer>
+  <script src="../blog.js"></script>
+</body>
+</html>
