@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Steganography: Word Travels Fast | Ashhad Shamim</title>
+  <meta name="description" content="A TryHackMe Word Travels Fast write-up: inspect an MP4, find concealed hexadecimal data, reconstruct an ELF executable and investigate its puzzle.">
+  <link rel="canonical" href="https://ashhadshamim.com.np/blog/steganography.html">
+  <meta property="og:title" content="Steganography: Word Travels Fast | Ashhad Shamim">
+  <meta property="og:description" content="A practical file-analysis write-up for the TryHackMe Word Travels Fast challenge.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://ashhadshamim.com.np/blog/steganography.html">
+  <meta name="theme-color" content="#05040a">
+  <link rel="icon" type="image/png" sizes="64x64" href="../assets/favicon.png">
+  <link rel="icon" href="../assets/favicon.ico" sizes="any">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../blog.css">
+  <script>try { const theme = localStorage.getItem('portfolio-theme'); if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme; } catch (error) {}</script>
+</head>
+<body>
+  <nav class="floating-nav" aria-label="Primary navigation">
+    <a class="floating-nav-item" href="../index.html#home" aria-label="Home" data-tooltip="Home"><i class="fa-solid fa-house" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="../index.html#about" aria-label="About" data-tooltip="About"><i class="fa-solid fa-user" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="../index.html#skills" aria-label="Skills" data-tooltip="Skills"><i class="fa-solid fa-code" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="../index.html#projects" aria-label="Projects" data-tooltip="Projects"><i class="fa-solid fa-briefcase" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="../index.html#experience" aria-label="Experience" data-tooltip="Experience"><i class="fa-solid fa-compass" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="../index.html#contact" aria-label="Contact" data-tooltip="Contact"><i class="fa-solid fa-envelope" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="../blog.html" aria-label="Blog" data-tooltip="Blog" aria-current="page"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a>
+    <span class="nav-separator" aria-hidden="true"></span>
+    <a class="floating-nav-item nav-social" href="https://github.com/Ashadansari" target="_blank" rel="noopener noreferrer" aria-label="GitHub" data-tooltip="GitHub"><i class="fa-brands fa-github" aria-hidden="true"></i></a>
+    <button class="floating-nav-item theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" title="Switch to light theme" data-tooltip="Theme"><i class="fa-solid fa-sun" aria-hidden="true"></i></button>
+  </nav>
+
+  <main class="blog-shell article-shell">
+    <header class="article-header">
+      <a class="blog-back" href="../blog.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> All posts</a>
+      <p class="blog-kicker">TRYHACKME / WORD TRAVELS FAST</p>
+      <h1>Steganography<span>.</span></h1>
+      <p class="article-deck">A video, a hidden ELF and a puzzle tucked inside an MP4 container.</p>
+      <div class="article-meta"><span>Side-quest · Day 2</span><span>Medium</span><span>File analysis · Linux ELF · Puzzle solving</span></div>
+    </header>
+
+    <article class="article-body">
+      <aside class="article-callout"><strong>Challenge setup</strong><span>Room: Word Travels Fast · Challenge: Side-quest – Day 2 · Analysis performed locally on Kali Linux; no target machine required.</span></aside>
+
+      <section>
+        <h2>01. Introduction</h2>
+        <p>The Bandit Yeti sends a video message containing hidden information. The goal is to investigate the video, recover its concealed content and solve the embedded puzzle.</p>
+        <p>The challenge provides an MP4 file named <code>Side-quest-day2.mp4</code>.</p>
+      </section>
+
+      <section>
+        <h2>02. Initial file analysis</h2>
+        <p>I checked the downloaded file and identified its format:</p>
+        <pre><code>cd ~/Downloads
+ls -lh
+file Side-quest-day2.mp4</code></pre>
+        <p>The file command reported <code>ISO Media, MP4 Base Media v1</code>. I then checked its metadata with ExifTool:</p>
+        <pre><code>exiftool Side-quest-day2.mp4</code></pre>
+        <p>The video was 46 seconds long, 1920 × 1080, H.264 video with AAC audio at 25 FPS. The metadata revealed no obvious code.</p>
+      </section>
+
+      <section>
+        <h2>03. Searching for hidden strings</h2>
+        <p>I searched the file for readable text and common challenge markers:</p>
+        <pre><code>strings Side-quest-day2.mp4 | grep -Ei 'THM|[A-Z]{3}-[A-Z]{5}|flag|code|yeti'</code></pre>
+        <p>No meaningful flag appeared, suggesting the hidden information was not stored as ordinary readable text.</p>
+      </section>
+
+      <section>
+        <h2>04. Audio and video investigation</h2>
+        <p>Because the challenge centered on a video message, I checked both its audio and visual components.</p>
+        <h3>Extracting the audio</h3>
+        <pre><code>ffmpeg -i Side-quest-day2.mp4 -vn -ac 1 -ar 44100 yeti-audio.wav
+ffmpeg -i yeti-audio.wav \
+  -lavfi showspectrumpic=s=1920x1080 spectrogram.png</code></pre>
+        <p>Listening to the extracted audio and reviewing the spectrogram did not reveal an obvious code.</p>
+        <h3>Extracting frames</h3>
+        <pre><code>mkdir -p all-frames
+ffmpeg -i Side-quest-day2.mp4 \
+  -map 0:v:0 \
+  -fps_mode passthrough \
+  all-frames/frame-%05d.png</code></pre>
+        <p>This produced approximately 1,153 frames. I created contact sheets to inspect them more efficiently:</p>
+        <pre><code>ffmpeg -framerate 25 \
+  -i all-frames/frame-%05d.png \
+  -vf "scale=192:108,tile=10x10" \
+  -frames:v 12 contact-%03d.jpg</code></pre>
+        <p>The frames mostly showed the same Yeti image, with no obvious visible message.</p>
+      </section>
+
+      <section>
+        <h2>05. Investigating the MP4 structure</h2>
+        <p>After the usual audio and video checks, I inspected the binary structure:</p>
+        <pre><code>binwalk Side-quest-day2.mp4
+xxd Side-quest-day2.mp4 | tail -30</code></pre>
+        <p>Binwalk showed suspicious signatures, and the end of the file contained unusual repeating data. This made the trailing bytes worth examining more closely.</p>
+      </section>
+
+      <section>
+        <h2>06. Discovering the hidden message</h2>
+        <p>Inspection of the MP4 container revealed an additional <code>free</code> box at the end of the file. Unlike the ordinary video and audio data, this box held a poem followed by hexadecimal data:</p>
+        <blockquote>
+          <p>A video I leave for the fools who ascend,<br>but films become fangs when the first bytes you bend.<br>Strike the head from the reel, sixty-four runes overwrite,<br>and the elf beneath wakes to greet you tonight.</p>
+        </blockquote>
+        <p>The poem pointed toward changing the first bytes of the file, mentioned a count of 64, and referred to an ELF executable. Within the hexadecimal data was the ELF magic signature:</p>
+        <pre><code>7f454c46</code></pre>
+        <p>A Linux ELF executable begins with the bytes <code>7F 45 4C 46</code>, indicating that the video concealed data related to an executable.</p>
+      </section>
+
+      <section>
+        <h2>07. Reconstructing the hidden ELF</h2>
+        <p>The ELF header was represented as hexadecimal text inside the final MP4 <code>free</code> box. I used this script to locate the box, decode the header and reconstruct the executable:</p>
+        <pre class="code-tall"><code>filename = "Side-quest-day2.mp4"
+
+with open(filename, "rb") as f:
+    data = bytearray(f.read())
+
+offset = 0
+free_payload = None
+
+while offset + 8 &lt;= len(data):
+    size = int.from_bytes(data[offset:offset+4], "big")
+    box_type = data[offset+4:offset+8]
+    header_size = 8
+
+    if size == 1:
+        size = int.from_bytes(data[offset+8:offset+16], "big")
+        header_size = 16
+    elif size == 0:
+        size = len(data) - offset
+
+    if box_type == b"free" and size &gt; header_size:
+        free_payload = data[offset+header_size:offset+size]
+
+    if size &lt; header_size or offset + size &gt; len(data):
+        raise ValueError("Invalid MP4 box")
+
+    offset += size
+
+if free_payload is None:
+    raise ValueError("Free box not found")
+
+start = free_payload.index(b"7f454c46")
+hex_header = free_payload[start:start+128]
+elf_header = bytes.fromhex(hex_header.decode())
+
+assert len(elf_header) == 64
+data[:64] = elf_header
+
+with open("yeti_game", "wb") as f:
+    f.write(data)
+
+print("[+] Hidden ELF reconstructed successfully")</code></pre>
+        <p>Then I made the reconstructed file executable and checked its format:</p>
+        <pre><code>chmod +x yeti_game
+file yeti_game</code></pre>
+        <p>The file was identified as a Linux ELF executable, confirming that the MP4 also concealed an executable.</p>
+      </section>
+
+      <section>
+        <h2>08. Running the hidden executable</h2>
+        <p>I launched the reconstructed program:</p>
+        <pre><code>./yeti_game</code></pre>
+        <p>It opened an interactive Sokoban-style crate-pushing puzzle. The instructions were to push crates onto marked letter tiles. Movement used the arrow keys or WASD, with U/Z to undo, R to reset and Q to quit.</p>
+      </section>
+
+      <section>
+        <h2>09. Solving the puzzle</h2>
+        <p>I explored the board and used the available controls to move around obstacles, position the crates and complete the puzzle. The challenge’s game provided the information needed to finish it.</p>
+      </section>
+
+      <section>
+        <h2>10. Key takeaways</h2>
+        <ol>
+          <li><strong>File identification:</strong> Use <code>file</code> and ExifTool to understand downloaded media.</li>
+          <li><strong>String analysis:</strong> Search for readable text, while remembering that hidden data may not be plain text.</li>
+          <li><strong>Multimedia analysis:</strong> Extract frames and audio with FFmpeg when the visible file may contain clues.</li>
+          <li><strong>Binary analysis:</strong> Inspect container structure and suspicious trailing data.</li>
+          <li><strong>Hexadecimal decoding:</strong> Convert encoded hexadecimal back into binary data.</li>
+          <li><strong>ELF analysis:</strong> Recognize the Linux executable signature and restore a concealed program.</li>
+          <li><strong>Puzzle solving:</strong> Follow the recovered program’s instructions and reason through the game.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>Conclusion</h2>
+        <p>The answer was not hidden in an ordinary video frame or audio recording. The MP4 contained additional data in its trailing container section. By inspecting the file structure, recovering the executable and launching the embedded puzzle, I uncovered the challenge’s final mechanism.</p>
+        <p>This was a useful reminder that understanding a media file’s internal structure can matter just as much as examining what it visibly plays.</p>
+        <p class="article-finish">Challenge completed <span aria-hidden="true">❄️</span></p>
+      </section>
+
+      <a class="article-return" href="../blog.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to all posts</a>
+    </article>
+  </main>
+
+  <footer class="blog-footer"><p>© 2026 <strong>Ashhad Shamim</strong> · <a href="../index.html">Back to portfolio</a></p></footer>
+  <script src="../blog.js"></script>
+</body>
+</html>

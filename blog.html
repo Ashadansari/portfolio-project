@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blog | Ashhad Shamim</title>
+  <meta name="description" content="Write-ups and practical notes on cybersecurity, networking and technology by Ashhad Shamim.">
+  <link rel="canonical" href="https://ashhadshamim.com.np/blog.html">
+  <meta property="og:title" content="Blog | Ashhad Shamim">
+  <meta property="og:description" content="Write-ups and practical notes on cybersecurity, networking and technology by Ashhad Shamim.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ashhadshamim.com.np/blog.html">
+  <meta name="theme-color" content="#05040a">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
+  <link rel="icon" href="assets/favicon.ico" sizes="any">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="blog.css">
+  <script>try { const theme = localStorage.getItem('portfolio-theme'); if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme; } catch (error) {}</script>
+</head>
+<body>
+  <nav class="floating-nav" aria-label="Primary navigation">
+    <a class="floating-nav-item" href="index.html#home" aria-label="Home" data-tooltip="Home"><i class="fa-solid fa-house" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="index.html#about" aria-label="About" data-tooltip="About"><i class="fa-solid fa-user" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="index.html#skills" aria-label="Skills" data-tooltip="Skills"><i class="fa-solid fa-code" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="index.html#projects" aria-label="Projects" data-tooltip="Projects"><i class="fa-solid fa-briefcase" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="index.html#experience" aria-label="Experience" data-tooltip="Experience"><i class="fa-solid fa-compass" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="index.html#contact" aria-label="Contact" data-tooltip="Contact"><i class="fa-solid fa-envelope" aria-hidden="true"></i></a>
+    <a class="floating-nav-item" href="blog.html" aria-label="Blog" data-tooltip="Blog" aria-current="page"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></a>
+    <span class="nav-separator" aria-hidden="true"></span>
+    <a class="floating-nav-item nav-social" href="https://github.com/Ashadansari" target="_blank" rel="noopener noreferrer" aria-label="GitHub" data-tooltip="GitHub"><i class="fa-brands fa-github" aria-hidden="true"></i></a>
+    <button class="floating-nav-item theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" title="Switch to light theme" data-tooltip="Theme"><i class="fa-solid fa-sun" aria-hidden="true"></i></button>
+  </nav>
+
+  <main class="blog-shell">
+    <header class="blog-heading">
+      <a class="blog-back" href="index.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Portfolio</a>
+      <p class="blog-kicker">FIELD NOTES / 01</p>
+      <h1>Blog<span>.</span></h1>
+      <p class="blog-intro">Practical notes from cybersecurity labs, network exploration and building things.</p>
+    </header>
+
+    <section class="blog-list" aria-label="Articles">
+      <article class="blog-card">
+        <div class="blog-card-meta"><span>TRYHACKME WRITE-UP</span><span>MEDIUM</span></div>
+        <h2><a href="blog/steganography.html">Steganography</a></h2>
+        <p>Investigating a video message, inspecting MP4 container data and reconstructing a concealed Linux ELF puzzle.</p>
+        <div class="blog-tags"><span>File analysis</span><span>Steganography</span><span>Linux ELF</span></div>
+        <a class="blog-read-link" href="blog/steganography.html">Read write-up <span aria-hidden="true">↗</span></a>
+      </article>
+    </section>
+  </main>
+
+  <footer class="blog-footer"><p>© 2026 <strong>Ashhad Shamim</strong> · <a href="index.html">Back to portfolio</a></p></footer>
+  <script src="blog.js"></script>
+</body>
+</html>
