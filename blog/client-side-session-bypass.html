@@ -153,10 +153,40 @@ window.setTimeout = function(callback, delay, ...args) {
   -H "Cookie: session=&lt;REDACTED_SESSION_COOKIE&gt;" \
   http://10.49.136.164:31337/vault</code></pre>
         <p>This request returned <code>HTTP/1.1 200 OK</code> and the protected vault page. Comparing the responses showed how session state affected access:</p>
-        <ul>
-          <li><code>/vault</code> without a session: <code>302</code> redirect.</li>
-          <li><code>/vault</code> with the valid session: <code>200</code> response.</li>
-        </ul>
+        <figure class="vault-demo" data-state="without-session" aria-labelledby="vault-demo-title">
+          <figcaption>
+            <h3 id="vault-demo-title">Compare vault access</h3>
+            <p>Switch sessions to see how the server responds to the same vault request.</p>
+          </figcaption>
+          <div class="vault-controls" role="group" aria-label="Choose session state">
+            <button type="button" class="vault-state-button" data-vault-state="without-session" aria-pressed="true">Without a session</button>
+            <button type="button" class="vault-state-button" data-vault-state="winning-session" aria-pressed="false">With the winning session</button>
+          </div>
+          <div class="vault-browser" aria-label="Simulated browser response">
+            <div class="vault-browser-bar" aria-hidden="true"><span></span><span></span><span></span><i></i></div>
+            <div class="vault-request">
+              <span class="vault-request-context">Same player · Original request</span>
+              <strong>Requested page: /vault</strong>
+            </div>
+            <div class="vault-result" aria-live="polite" aria-atomic="true">
+              <div class="vault-response">
+                <span class="vault-response-label">Server response</span>
+                <strong class="vault-response-value">302 Found</strong>
+              </div>
+              <div class="vault-browser-result">
+                <span class="vault-result-label">Browser result</span>
+                <strong class="vault-result-value">Redirected to /</strong>
+              </div>
+              <p class="vault-caption">The player is sent back to the homepage.</p>
+            </div>
+          </div>
+          <noscript>
+            <div class="vault-noscript">
+              <p><strong>Without a session:</strong> Server response: 302 Found. Browser result: Redirected to /. The player is sent back to the homepage.</p>
+              <p><strong>With the winning session:</strong> Server response: 200 OK. Browser result: Vault page opened. The server recognizes the winning session and opens the vault.</p>
+            </div>
+          </noscript>
+        </figure>
         <p>Session cookies can carry authentication state and should never be published in a write-up.</p>
       </section>
 

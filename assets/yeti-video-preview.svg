@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" role="img" aria-labelledby="title desc">
+  <title id="title">Illustrated Yeti in a snowy mountain landscape</title>
+  <desc id="desc">A friendly white Yeti stands in a moonlit alpine valley with distant blue mountains and falling snow.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#11172b"/>
+      <stop offset="1" stop-color="#34496c"/>
+    </linearGradient>
+    <linearGradient id="snow" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#e3e8f2"/>
+      <stop offset="1" stop-color="#94a9c5"/>
+    </linearGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffefa"/>
+      <stop offset="1" stop-color="#cbd6e4"/>
+    </linearGradient>
+    <radialGradient id="moonGlow">
+      <stop offset="0" stop-color="#dbeaff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#dbeaff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="480" fill="url(#sky)"/>
+  <circle cx="748" cy="102" r="128" fill="url(#moonGlow)"/>
+  <circle cx="748" cy="102" r="39" fill="#e6edf7" opacity=".92"/>
+  <path d="M0 300 184 112l126 129 145-177 188 236 113-139 204 193v126H0Z" fill="#253450"/>
+  <path d="m184 112 53 55-56-18-33 37-31-7Zm271-48 70 91-73-26-35 34-47-2Zm301 97 56 69-49-16-30 27-38-3Z" fill="#dce6f2" opacity=".82"/>
+  <path d="M0 348 179 230l124 99 151-121 156 135 170-129 180 135v131H0Z" fill="#3e5777"/>
+  <path d="M0 393q184-76 354-16t333-2q148-68 273-6v111H0Z" fill="url(#snow)"/>
+  <path d="M0 437q179-50 336-12t319-2q174-51 305-8v65H0Z" fill="#edf1f7" opacity=".75"/>
+  <g fill="#eff5ff" opacity=".75">
+    <circle cx="102" cy="74" r="2"/><circle cx="303" cy="69" r="2.4"/><circle cx="383" cy="138" r="1.8"/>
+    <circle cx="570" cy="69" r="2"/><circle cx="880" cy="189" r="2"/><circle cx="83" cy="201" r="2"/>
+    <circle cx="647" cy="224" r="1.7"/><circle cx="330" cy="194" r="1.5"/><circle cx="831" cy="49" r="1.6"/>
+    <circle cx="505" cy="185" r="2.3"/><circle cx="141" cy="264" r="1.5"/><circle cx="915" cy="272" r="1.6"/>
+  </g>
+  <g transform="translate(470 194)">
+    <ellipse cx="22" cy="224" rx="102" ry="17" fill="#536b88" opacity=".3"/>
+    <path d="M-74 211q-8-39 5-92 14-54 69-54 54 0 70 54 15 53 6 92-26 17-77 17-48 0-73-17Z" fill="url(#fur)"/>
+    <ellipse cx="-66" cy="137" rx="20" ry="53" fill="#dbe3ed"/>
+    <ellipse cx="68" cy="137" rx="20" ry="53" fill="#dbe3ed"/>
+    <path d="M-68 84q-13-60 17-80 18-15 52-11 46 1 59 39 12 32-2 66-29 26-63 26-37 0-63-40Z" fill="url(#fur)"/>
+    <path d="M-51 8q-20-27-4-39 23 5 32 29m20-20q-3-25 15-32 16 12 12 35m4 29q13-27 34-21 9 20-7 39" fill="none" stroke="#d5dfeb" stroke-width="10" stroke-linecap="round"/>
+    <ellipse cx="-25" cy="39" rx="5" ry="7" fill="#26374d"/>
+    <ellipse cx="26" cy="39" rx="5" ry="7" fill="#26374d"/>
+    <ellipse cx="1" cy="57" rx="10" ry="7" fill="#71829a"/>
+    <path d="M-11 70q12 12 25 0" fill="none" stroke="#6d7f96" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-55 117q-42 16-57 54m166-54q39 15 55 53" fill="none" stroke="#d3dce8" stroke-width="21" stroke-linecap="round"/>
+    <path d="M-27 115q29 18 58 0" fill="none" stroke="#b3c2d4" stroke-width="5" opacity=".7"/>
+  </g>
+  <rect x="1" y="1" width="958" height="478" fill="none" stroke="#d9e5f4" stroke-opacity=".18" stroke-width="2"/>
+</svg>

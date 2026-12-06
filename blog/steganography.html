@@ -102,6 +102,54 @@ xxd Side-quest-day2.mp4 | tail -30</code></pre>
 
       <section>
         <h2>06. Discovering the hidden message</h2>
+        <figure class="yeti-demo" data-active-view="playback" aria-labelledby="yeti-demo-title">
+          <figcaption class="yeti-demo-heading">
+            <h3 id="yeti-demo-title">What’s inside the Yeti video?</h3>
+            <p class="yeti-demo-filename">Side-quest-day2.mp4</p>
+          </figcaption>
+          <div class="yeti-demo-controls" role="group" aria-label="Choose a video view">
+            <button type="button" class="yeti-view-button" data-yeti-view="playback" aria-pressed="true" aria-controls="yeti-playback-view">Playback view</button>
+            <button type="button" class="yeti-view-button" data-yeti-view="structure" aria-pressed="false" aria-controls="yeti-structure-view">Look inside the MP4</button>
+          </div>
+          <div class="yeti-demo-panels" aria-live="polite" aria-atomic="true">
+            <div class="yeti-view-panel" id="yeti-playback-view" data-yeti-panel="playback">
+              <div class="yeti-playback-frame">
+                <img src="../assets/yeti-video-preview.svg" alt="Illustrated preview of a Yeti in a snowy mountain scene">
+                <span class="yeti-preview-label">Illustrated preview</span>
+                <span class="yeti-duration">0:46</span>
+              </div>
+              <p class="yeti-view-caption">Roughly 1,153 frames showed mostly the same Yeti. Listening to the audio and checking its spectrogram turned up no obvious clue.</p>
+            </div>
+            <div class="yeti-view-panel" id="yeti-structure-view" data-yeti-panel="structure" hidden>
+              <div class="yeti-file-map" aria-label="Simplified MP4 file map">
+                <div class="yeti-file-track">
+                  <div class="yeti-media-region">MP4 media and structure</div>
+                  <div class="yeti-free-region" aria-label="Highlighted final free box">free</div>
+                </div>
+                <div class="yeti-map-connector" aria-hidden="true"></div>
+                <div class="yeti-free-detail">
+                  <h4>Inside the final free box</h4>
+                  <blockquote>A video I leave for the fools who ascend,</blockquote>
+                  <div class="yeti-elf-signature">
+                    <code>7F 45 4C 46</code>
+                    <span>ELF signature in the encoded header</span>
+                  </div>
+                  <p>The box held the poem and encoded hexadecimal text for the ELF header—not the complete executable.</p>
+                </div>
+                <p class="yeti-map-note">Simplified file map · not to scale</p>
+              </div>
+            </div>
+          </div>
+          <noscript>
+            <div class="yeti-noscript-view">
+              <strong>Playback view · Illustrated preview · 0:46</strong>
+              <p>Roughly 1,153 frames showed mostly the same Yeti. Listening to the audio and checking its spectrogram turned up no obvious clue.</p>
+              <strong>Look inside the MP4</strong>
+              <p>MP4 media and structure → final free box. The box contained the poem’s opening line, “A video I leave for the fools who ascend,” and encoded hexadecimal text including <code>7F 45 4C 46</code>, labeled “ELF signature in the encoded header.” The box did not contain the complete executable.</p>
+              <p>Simplified file map · not to scale</p>
+            </div>
+          </noscript>
+        </figure>
         <p>Inspection of the MP4 container revealed an additional <code>free</code> box at the end of the file. Unlike the ordinary video and audio data, this box held a poem followed by hexadecimal data:</p>
         <blockquote>
           <p>A video I leave for the fools who ascend,<br>but films become fangs when the first bytes you bend.<br>Strike the head from the reel, sixty-four runes overwrite,<br>and the elf beneath wakes to greet you tonight.</p>
